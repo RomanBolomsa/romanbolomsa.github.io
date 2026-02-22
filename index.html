@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>3D Конфигуратор RomanBolomsa</title>
+    <style>
+        body { font-family: sans-serif; display: flex; gap: 20px; padding: 20px; margin: 0; background: #f0f0f0; }
+        #controls { width: 280px; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); height: fit-content; }
+        #viewer { flex-grow: 1; height: 95vh; background: #eee; border-radius: 12px; overflow: hidden; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #333; }
+        input { width: 100%; cursor: pointer; margin-top: 5px; }
+        .price-box { margin-top: 25px; font-size: 1.4em; color: #2ecc71; font-weight: bold; border-top: 1px solid #eee; padding-top: 15px; }
+        span { color: #666; font-weight: normal; float: right; }
+    </style>
+</head>
+<body>
+    <div id="controls">
+        <h3>3D Конфигуратор</h3>
+        <label>Ширина: <span id="wVal">1000</span> мм</label>
+        <input type="range" id="w" min="400" max="2500" value="1000">
+        
+        <label>Высота: <span id="hVal">2000</span> мм</label>
+        <input type="range" id="h" min="500" max="2700" value="2000">
+        
+        <label>Глубина: <span id="dVal">600</span> мм</label>
+        <input type="range" id="d" min="300" max="1000" value="600">
+        
+        <div class="price-box">Цена: <b id="price">0</b> грн</div>
+        <p style="font-size: 0.8em; color: #999; margin-top: 20px;">*Потяните ползунки для изменения размеров</p>
+    </div>
+    <div id="viewer"></div>
+
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com" } }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        const viewer = document.getElementById('viewer');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xe0e0e0);
+        
+        const camera = new THREE.PerspectiveCamera(45, viewer.clientWidth / viewer.clientHeight, 1, 10000);
+        camera.position.set(2000, 1500, 2000);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+        viewer.appendChild(renderer.domElement);
+        
+        scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+        const light = new THREE.DirectionalLight(0xffffff, 0.5);
+        light.position.set(1000, 2000, 1000);
+        scene.add(light);
+        
+        let box;
+        const w = document.getElementById('w'), h = document.getElementById('h'), d = document.getElementById('d');
+        const wV = document.getElementById('wVal'), hV = document.getElementById('hVal'), dV = document.getElementById('dVal'), pr = document.getElementById('price');
+
+        function update() {
+            if(box) scene.remove(box);
+            const geometry = new THREE.BoxGeometry(+w.value, +h.value, +d.value);
+            const material = new THREE.MeshStandardMaterial({color: 0x8b4513, roughness: 0.6});
+            box = new THREE.Mesh(geometry, material);
+            box.position.y = +h.value / 2;
+            scene.add(box);
+            
+            wV.innerText = w.value; hV.innerText = h.value; dV.innerText = d.value;
+            pr.innerText = Math.round((w.value * h.value * d.value) / 1000000 * 6);
+        }
+
+        [w, h, d].forEach(el => el.oninput = update);
+        update();
+        
+        function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = viewer.clientWidth / viewer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+        });
+    </script>
+</body>
+</html>
